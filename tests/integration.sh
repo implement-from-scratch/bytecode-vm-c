@@ -47,6 +47,15 @@ else
     cat "$OUT"
     failures=$((failures + 1))
 fi
+# The exact bytecode listing for one small program (the guide shows it).
+"$@" "$APP" -d "$HERE/listing/add.mini" > "$OUT" 2>&1
+if diff -u "$HERE/listing/add.expected" "$OUT" > /dev/null; then
+    echo "ok:   bytecode listing of add.mini"
+else
+    echo "FAIL: bytecode listing of add.mini differs"
+    diff -u "$HERE/listing/add.expected" "$OUT"
+    failures=$((failures + 1))
+fi
 "$@" "$APP" /nonexistent/file.mini > "$OUT" 2>&1
 if [ $? -eq 66 ]; then
     echo "ok:   a missing file exits with 66"
