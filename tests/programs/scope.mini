@@ -1,0 +1,16 @@
+# Block scope and shadowing.
+let x = "global";
+fn show() {
+    print x;
+}
+{
+    let x = "block";
+    print x;
+    show();
+    {
+        let x = "inner";
+        print x;
+    }
+    print x;
+}
+print x;

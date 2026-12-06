@@ -1,0 +1,11 @@
+# expect-status: 70
+# Output before the error is kept; the trace shows the call chain.
+fn divide(a, b) {
+    return a / b;
+}
+fn average(total, label) {
+    return divide(total, label);
+}
+print "before";
+print average(10, "three");
+print "after";

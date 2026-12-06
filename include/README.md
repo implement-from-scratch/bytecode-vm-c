@@ -1,3 +1,3 @@
 # Header Files
 
-Public headers. `include/example.h` belongs to the example code; replace it.
+One header per file in `src/` except `main.c`. `chunk.h` documents every opcode and its operands; `vm.h` documents the frame and stack layout.

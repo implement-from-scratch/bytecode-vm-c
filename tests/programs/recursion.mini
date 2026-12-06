@@ -1,0 +1,28 @@
+# Recursion: each call gets its own frame and its own locals.
+fn fib(n) {
+    if n < 2 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn fact(n) {
+    if n <= 1 {
+        return 1;
+    }
+    return n * fact(n - 1);
+}
+
+# Euclid's algorithm.
+fn gcd(a, b) {
+    while b != 0 {
+        let t = b;
+        b = a % b;
+        a = t;
+    }
+    return a;
+}
+
+print fib(25);
+print fact(15);
+print gcd(1071, 462);

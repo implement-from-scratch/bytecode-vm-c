@@ -1,0 +1,5 @@
+before
+runtime error: operands of '/' must be numbers, not number and string
+  [line 4] in divide
+  [line 7] in average
+  [line 10] in script
