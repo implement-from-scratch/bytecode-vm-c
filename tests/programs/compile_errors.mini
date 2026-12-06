@@ -1,0 +1,5 @@
+# expect-status: 65
+# Two mistakes; the compiler reports both and runs nothing.
+print "never printed";
+let = 1;
+print (1 + ;

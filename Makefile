@@ -4,7 +4,7 @@
 # tests, one program each), tests/integration.sh (optional end-to-end test).
 # Every repo uses the same target names; see `make help`.
 
-TARGET := app
+TARGET := mini
 
 CC ?= gcc
 # CFLAGS and LDFLAGS are for the user (make CFLAGS="-O0 -g"). Required flags
@@ -14,7 +14,7 @@ LDFLAGS ?=
 ALL_CFLAGS := -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -Iinclude \
 	$(CFLAGS)
 ALL_LDFLAGS := $(LDFLAGS)
-LIBS :=
+LIBS := -lm
 
 # SANITIZE=1 builds everything with AddressSanitizer and UBSan.
 ifeq ($(SANITIZE),1)
@@ -30,7 +30,7 @@ MAIN_OBJ := $(BUILD_DIR)/main.o
 HEADERS := $(wildcard include/*.h src/*.h)
 TEST_SRCS := $(wildcard tests/test_*.c)
 TEST_BINS := $(TEST_SRCS:tests/%.c=$(BUILD_DIR)/%)
-FORMAT_FILES := $(wildcard src/*.c src/*.h include/*.h tests/*.c)
+FORMAT_FILES := $(wildcard src/*.c src/*.h include/*.h tests/*.c tests/*.h)
 VALGRIND := valgrind --leak-check=full --errors-for-leak-kinds=definite --error-exitcode=1 -q
 
 .PHONY: all build test test-one integration-test check format format-check lint sanitize \
@@ -57,7 +57,7 @@ test: $(TEST_BINS)
 	@set -e; for t in $(TEST_BINS); do echo "== $$t"; ./$$t; done
 	@echo "All unit tests passed."
 
-# Run one unit test: make test-one T=example
+# Run one unit test: make test-one T=vm
 test-one: $(BUILD_DIR)/test_$(T)
 	./$(BUILD_DIR)/test_$(T)
 

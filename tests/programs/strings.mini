@@ -1,0 +1,15 @@
+# Strings are values: joined with +, compared by content.
+fn repeat(s, n) {
+    let out = "";
+    while n > 0 {
+        out = out + s;
+        n = n - 1;
+    }
+    return out;
+}
+
+let line = repeat("=-", 5);
+print line;
+print "say \"hi\"\tthen\\leave";
+print repeat("ab", 2) == "abab";
+print "multi" + "ple" + " " + "parts";
