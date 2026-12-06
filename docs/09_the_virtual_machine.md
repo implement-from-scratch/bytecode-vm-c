@@ -30,6 +30,7 @@ for (;;) {
         case OP_CONSTANT:
             PUSH(frame->fn->chunk.constants.items[READ_U16()]);
             break;
+        ...
         case OP_ADD: {
             ...
         }
@@ -85,7 +86,8 @@ case OP_ADD: {
         ...join them...
     } else {
         FAIL("operands of '+' must be two numbers or two strings, not %s and %s",
-             value_type_name(a), value_type_name(b));
+             value_type_name(a),
+             value_type_name(b));
     }
     break;
 }
@@ -98,12 +100,17 @@ These checks are where dynamic languages spend much of their time, and where JIT
 ```c
 static vm_result_t runtime_error(vm_t *vm, const char *fmt, ...)
 {
+    /* Output printed before the error must appear before the message, even
+     * when both streams go to the same file. */
     fflush(vm->out);
     ...print "runtime error: " and the message...
     for (int i = vm->frame_count - 1; i >= 0; i--) {
         const frame_t *f = &vm->frames[i];
-        size_t at = (size_t)(f->ip - f->fn->chunk.code) - 1;
-        fprintf(vm->err, "  [line %d] in %s\n", f->fn->chunk.lines[at], ...);
+        size_t at = (size_t)(f->ip - f->fn->chunk.code) - 1; /* the failing instruction */
+        fprintf(vm->err,
+                "  [line %d] in %s\n",
+                f->fn->chunk.lines[at],
+                f->fn->name ? f->fn->name->chars : "script");
     }
     ...
 }

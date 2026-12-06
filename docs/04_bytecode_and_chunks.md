@@ -31,10 +31,13 @@ The order is postfix (reverse Polish) notation: operands first, then the operato
 ## Instruction formats
 
 ```c
-OP_CONSTANT,      /* u16 index: push constants[index] */
-OP_GET_LOCAL,     /* u8 slot: push the frame's slot */
-OP_JUMP,          /* u16 offset: jump forward */
-OP_ADD,           /* a b -> a + b (numbers, or two strings joined) */
+OP_CONSTANT,         /* u16 index: push constants[index] */
+...
+OP_GET_LOCAL,        /* u8 slot: push the frame's slot */
+...
+OP_ADD,              /* a b -> a + b (numbers, or two strings joined) */
+...
+OP_JUMP,             /* u16 offset: jump forward */
 ```
 
 There are three shapes:

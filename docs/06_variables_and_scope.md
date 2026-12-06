@@ -75,6 +75,7 @@ static void end_scope(parser_t *p)
 {
     fn_compiler_t *fc = p->fc;
     fc->depth--;
+    /* The block's locals are the top values on the stack: pop them. */
     while (fc->nlocals > 0 && fc->locals[fc->nlocals - 1].depth > fc->depth) {
         emit(p, OP_POP);
         fc->nlocals--;

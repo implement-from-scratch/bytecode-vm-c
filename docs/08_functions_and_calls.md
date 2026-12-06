@@ -22,7 +22,7 @@ typedef struct fn_compiler {
     bool is_script;
     local_t locals[MAX_LOCALS];
     int nlocals;
-    int depth;
+    int depth; /* 0 is the top level of the script */
 } fn_compiler_t;
 ```
 
@@ -84,6 +84,7 @@ case OP_RETURN: {
         vm->top = vm->stack;
         return VM_OK;
     }
+    /* Drop the callee, its arguments, and its locals at once. */
     vm->top = frame->slots;
     *vm->top++ = result;
     frame = &vm->frames[vm->frame_count - 1];
