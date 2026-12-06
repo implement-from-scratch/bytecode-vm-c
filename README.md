@@ -1,89 +1,103 @@
-# [System Name]
+# Bytecode VM in C
 
-[Brief 1-sentence summary of what this system does.]
+A small programming language, Mini, built from scratch: a lexer, a single-pass Pratt parser that compiles straight to bytecode, and a stack-based virtual machine with call frames. Mini has numbers, strings, booleans, `nil`, global and block-scoped variables, `if`/`else`, `while`, and recursive first-class functions. It is an educational implementation, not meant for production use.
+
+```text
+fn fib(n) {
+    if n < 2 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+print fib(25);    # 75025
+```
 
 ## Architecture Overview
 
-[High-level description of the system components. Explain the main modules, their responsibilities, and how they interact with each other.]
+```text
+source text --> lexer --> tokens --> compiler --> bytecode --> VM --> output
+                lexer.c              compiler.c   chunk.c       vm.c
+```
+
+- **`src/lexer.c`**: source text to tokens, on demand; tokens point into the source.
+- **`src/compiler.c`**: a Pratt parser that emits bytecode as it parses, with no syntax tree. Resolves globals to indexes and locals to stack slots at compile time, backpatches jumps, and compiles each function into its own chunk.
+- **`src/chunk.c`**, **`src/disasm.c`**: bytecode arrays with constants and line numbers, and the `-d` listing.
+- **`src/vm.c`**: a switch-dispatched loop over a value stack and call frames, with runtime type checks and error traces.
+- **`src/value.c`**, **`src/object.c`**, **`src/globals.c`**: values, heap strings and functions, and the global table.
 
 ## Memory Layout
 
-[This is a mandatory section. Use a text-based diagram (ASCII) to show:
-- Pointer relationships
-- Data structure padding
-- Segment usage (stack, heap, etc.)
-- Memory alignment considerations
+Values are 16-byte tagged unions; strings and functions live on the heap, all linked into one list. While a call runs, its frame is a window onto the shared value stack:
 
-Example format:
+```text
+value_t (16 bytes)                 obj_string_t (one malloc)
++--------+--------+-----------+    +------+------+-----+-----------------+
+| type   | (pad)  | as: bool  |    | type | next | len | chars... '\0'   |
+| 4 B    | 4 B    | / double  |    +------+------+-----+-----------------+
+|        |        | / obj_t * | -->  every object starts with obj_t {type, next}
++--------+--------+-----------+
+
+vm.stack (65,536 values)                         vm.frames
++--------+-----+-----+-----+-----+-----+-----+   +------------------------+
+| script | fib | 3   | fib | 2   | tmp |     |   | [0] fn=script slots=0  |
++--------+-----+-----+-----+-----+-----+-----+   | [1] fn=fib    slots=1  |
+  ^        ^           ^                ^        | [2] fn=fib    slots=3  |
+  |        |           |                top      +------------------------+
+  |        |           frame 2: slot 0 = fib, slot 1 = n (2)
+  |        frame 1: slot 0 = fib, slot 1 = n (3)
+  frame 0 (script): slot 0 = the script function
+
+heap.objects --> [string "fib"] --> [function fib] --> [function script] --> NULL
 ```
-+------------------+
-| Stack Frame      |
-| - local vars     |
-| - return addr    |
-+------------------+
-| Heap             |
-| - malloc'd data  |
-+------------------+
-```
-]
+
+`OP_GET_LOCAL 1` reads `frame->slots[1]`, so the same instruction finds `n` at any depth. Returning sets `top` back to the frame's first slot, discarding the callee, its arguments, and its locals at once.
 
 ## How it Works
 
-[Step-by-step walkthrough of the primary logic flow. For example:
-- "From Socket Listen to Request Handle"
-- "From Input Parsing to Output Generation"
-- "From Memory Allocation to Deallocation"
-
-Break down the flow into clear, numbered steps that explain the educational core of the system.]
+1. **Lex**: the compiler pulls tokens from the lexer one at a time.
+2. **Compile**: for each construct, the parser emits instructions into the current function's chunk; forward jumps are patched once their targets are known.
+3. **Run**: the VM pushes the script as frame 0 and loops: read an opcode, operate on the stack, repeat.
+4. **Call**: `OP_CALL n` makes the callee and its `n` arguments the base of a new frame; `OP_RETURN` drops the frame and leaves the result in its place.
+5. **Fail**: a runtime error prints the message and the line of every active frame, innermost first.
 
 ## Building and Testing
 
-Requires a C11 compiler and `make` (CI runs on Ubuntu). `scripts/setup.sh`
-installs the other tools at the versions CI uses, or use the Dockerfile:
-`make docker-check`, or open the repository in a dev container.
+Requires a C11 compiler and `make`.
 
 ```bash
-make build                # ./app
-make test                 # unit tests: every tests/test_*.c is one program
-make test-one T=example   # one unit test
-make integration-test     # tests/integration.sh against the built program
-make check                # format-check, cppcheck, unit and integration tests
-make sanitize             # tests under AddressSanitizer and UBSan
-make valgrind             # tests and the program under valgrind
-make coverage             # build with --coverage and write .gcov files
-make docker-check         # check and sanitize inside the Dockerfile's image
+make build                     # ./mini
+./mini program.mini            # run a file (or pipe a program to ./mini)
+./mini -d program.mini         # print the bytecode, then run
+make test                      # unit tests (lexer, compiler, VM)
+make test-one T=vm             # one unit test
+make integration-test          # tests/programs/*.mini against expected output
+make check                     # format-check, cppcheck, unit and integration tests
+make sanitize                  # everything under ASan and UBSan
+make valgrind                  # everything under valgrind
+make docker-check              # check and sanitize inside the Dockerfile's image
 ```
 
-Run `make check` before every pull request. Formatting uses clang-format
-18.1.8 (`pipx install clang-format==18.1.8`), the version CI pins, with the
-rules in `.clang-format`.
+Formatting uses clang-format 18.1.8 (`pipx install clang-format==18.1.8`), the version CI pins.
 
-CI (`.github/workflows/ci.yml`) runs clang-format and cppcheck, builds and
-tests with gcc and clang, runs the tests under ASan and UBSan and under
-valgrind, and runs `make docker-check`. `security.yml` runs CodeQL.
-`rust-ci.yml` runs `cargo fmt`, `clippy`, and `cargo test` when the
-repository has a `Cargo.toml`.
+## Documentation
 
----
+The guide in [docs/](docs/README.md) explains the code chapter by chapter:
 
-<!--
-Template notes: delete this comment block in your repository.
+1. [The Mini Language](docs/01_the_mini_language.md)
+2. [Values](docs/02_values.md)
+3. [The Lexer](docs/03_the_lexer.md)
+4. [Bytecode and Chunks](docs/04_bytecode_and_chunks.md)
+5. [Pratt Parsing](docs/05_pratt_parsing.md)
+6. [Variables and Scope](docs/06_variables_and_scope.md)
+7. [Control Flow](docs/07_control_flow.md)
+8. [Functions and Calls](docs/08_functions_and_calls.md)
+9. [The Virtual Machine](docs/09_the_virtual_machine.md)
+10. [Testing and Next Steps](docs/10_testing_and_next_steps.md)
 
-Starting a new guide from this template:
-1. Replace src/example.c, src/main.c, include/example.h, and
-   tests/test_example.c with your code. Set TARGET in the Makefile.
-2. Fill in every section above. "Memory Layout" is mandatory.
-3. Write chapters as docs/NN_snake_case_title.md and list them in
-   docs/README.md under "## Part N: ..." headings. The website reads that
-   file to build the guide's roadmap.
-4. For a Rust project, add Cargo.toml and delete ci.yml if there is no C.
-5. Add the repository name to website/config/repos.ts to publish it.
+## Limitations
 
-A guide is done when:
-- `make check`, `make sanitize`, and `make valgrind` pass in CI.
-- Tests fail when the code is wrong: they assert, they cover error paths,
-  and an end-to-end test runs the real program.
-- Every chapter points to the source file it explains, and the code shown
-  in a chapter matches the code in src/.
-- The README describes only commands and features that exist.
--->
+No garbage collector (objects are freed when the program ends), no closures, no data structures beyond strings, and no native functions. Chapter 10 describes how to add each.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
