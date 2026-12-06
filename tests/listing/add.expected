@@ -6,7 +6,7 @@
 0012    | OP_CONSTANT               2 '2'
 0015    | OP_CALL                   2
 0017    | OP_PRINT              
-0018    | OP_NIL                
+0018    5 OP_NIL                
 0019    | OP_RETURN             
 
 == add ==
