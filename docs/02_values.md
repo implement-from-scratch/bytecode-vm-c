@@ -39,6 +39,7 @@ Only `nil` and `false` are false; `0` and `""` are true. `values_equal` returns 
 ```c
 struct obj {
     obj_type_t type;
+    bool marked;      /* reached during the current collection */
     struct obj *next; /* every object in the heap, newest first */
 };
 
@@ -58,16 +59,18 @@ A string stores its characters in the same allocation as its header, using a fle
 Each object is linked into its **heap**'s list when it is created:
 
 ```c
-static void link_object(heap_t *h, obj_t *o, obj_type_t type)
+static void link_object(heap_t *h, obj_t *o, obj_type_t type, size_t size)
 {
     o->type = type;
+    o->marked = false;
     o->next = h->objects;
     h->objects = o;
     h->count++;
+    h->bytes += size;
 }
 ```
 
-`heap_free` walks the list at the end of the run and frees everything. There is no garbage collector: a string that becomes unreachable while the program runs stays allocated until the program ends. A loop that builds a new string on every iteration therefore grows memory without limit. Garbage collection is the most important missing piece, and the list of all objects is exactly what a mark-and-sweep collector needs (chapter 10).
+The list holds every object the program has created, reachable or not, and the heap keeps a running total of their bytes. Both matter to the garbage collector (chapter 10): the byte count decides when to collect, and the list is what it sweeps. `heap_free` walks the list at the end of the run and frees whatever is left.
 
 ## Printing numbers
 

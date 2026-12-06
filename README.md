@@ -1,6 +1,6 @@
 # Bytecode VM in C
 
-A small programming language, Mini, built from scratch: a lexer, a single-pass Pratt parser that compiles straight to bytecode, and a stack-based virtual machine with call frames. Mini has numbers, strings, booleans, `nil`, global and block-scoped variables, `if`/`else`, `while`, and recursive first-class functions. It is an educational implementation, not meant for production use.
+A small programming language, Mini, built from scratch: a lexer, a single-pass Pratt parser that compiles straight to bytecode, and a stack-based virtual machine with call frames and a mark-and-sweep garbage collector. Mini has numbers, strings, booleans, `nil`, global and block-scoped variables, `if`/`else`, `while`, and recursive first-class functions. It is an educational implementation, not meant for production use.
 
 ```text
 fn fib(n) {
@@ -68,7 +68,8 @@ Requires a C11 compiler and `make`.
 make build                     # ./mini
 ./mini program.mini            # run a file (or pipe a program to ./mini)
 ./mini -d program.mini         # print the bytecode, then run
-make test                      # unit tests (lexer, compiler, VM)
+./mini -g program.mini         # garbage collector statistics at the end
+make test                      # unit tests (lexer, compiler, VM, collector)
 make test-one T=vm             # one unit test
 make integration-test          # tests/programs/*.mini against expected output
 make check                     # format-check, cppcheck, unit and integration tests
@@ -92,11 +93,12 @@ The guide in [docs/](docs/README.md) explains the code chapter by chapter:
 7. [Control Flow](docs/07_control_flow.md)
 8. [Functions and Calls](docs/08_functions_and_calls.md)
 9. [The Virtual Machine](docs/09_the_virtual_machine.md)
-10. [Testing and Next Steps](docs/10_testing_and_next_steps.md)
+10. [Garbage Collection](docs/10_garbage_collection.md)
+11. [Testing and Next Steps](docs/11_testing_and_next_steps.md)
 
 ## Limitations
 
-No garbage collector (objects are freed when the program ends), no closures, no data structures beyond strings, and no native functions. Chapter 10 describes how to add each.
+No closures, no data structures beyond strings, and no native functions. Chapter 11 describes how to add each.
 
 ## License
 

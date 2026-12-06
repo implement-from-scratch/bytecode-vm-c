@@ -19,4 +19,5 @@ This guide builds Mini, a small programming language, as a bytecode compiler and
 ## Part 3: The Machine
 
 9. [The Virtual Machine](./09_the_virtual_machine.md): the dispatch loop, runtime type checks, and error traces (`src/vm.c`).
-10. [Testing and Next Steps](./10_testing_and_next_steps.md): the tests, and garbage collection, closures, and faster dispatch (`tests/`).
+10. [Garbage Collection](./10_garbage_collection.md): roots, marking, sweeping, and deciding when to collect (`src/object.c`, `src/vm.c`).
+11. [Testing and Next Steps](./11_testing_and_next_steps.md): the tests, and closures, faster dispatch, and more (`tests/`).

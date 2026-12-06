@@ -18,6 +18,10 @@ typedef struct {
 
 static vm_t g_test_vm; /* large: keep it off the stack */
 
+/* When set, every run collects garbage before each allocation, which
+ * catches any object the collector's roots fail to reach. */
+static bool g_gc_stress = false;
+
 static run_result_t run_source(const char *source)
 {
     run_result_t r;
@@ -27,6 +31,7 @@ static run_result_t run_source(const char *source)
     FILE *err = open_memstream(&r.err, &err_len);
     CHECK(out != NULL && err != NULL);
     vm_init(&g_test_vm, out, err);
+    g_test_vm.heap.stress = g_gc_stress;
     r.result = vm_interpret(&g_test_vm, source);
     vm_free(&g_test_vm);
     fclose(out);

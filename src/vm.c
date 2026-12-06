@@ -6,11 +6,34 @@
 #include <stdarg.h>
 #include <string.h>
 
+/*
+ * The garbage collector's roots: everything the running program can still
+ * reach directly. The stack holds locals and temporaries, each frame its
+ * function, and the globals table every global's name and value. Anything
+ * else (constants, function names) is reached through these.
+ */
+static void mark_vm_roots(heap_t *h, void *arg)
+{
+    vm_t *vm = arg;
+    for (value_t *v = vm->stack; v < vm->top; v++) {
+        heap_mark_value(h, *v);
+    }
+    for (int i = 0; i < vm->frame_count; i++) {
+        heap_mark_object(h, &vm->frames[i].fn->obj);
+    }
+    for (size_t i = 0; i < vm->globals.count; i++) {
+        heap_mark_object(h, &vm->globals.names[i]->obj);
+        heap_mark_value(h, vm->globals.values[i]);
+    }
+}
+
 void vm_init(vm_t *vm, FILE *out, FILE *err)
 {
     vm->frame_count = 0;
     vm->top = vm->stack;
     heap_init(&vm->heap);
+    vm->heap.mark_roots = mark_vm_roots;
+    vm->heap.roots_arg = vm;
     globals_init(&vm->globals);
     vm->out = out;
     vm->err = err;
@@ -337,6 +360,10 @@ vm_result_t vm_run(vm_t *vm, obj_function_t *script)
     vm->top = vm->stack;
     vm->frame_count = 0;
     *vm->top++ = value_obj(&script->obj);
+    /* From here on every object is reachable from the roots above, so the
+     * collector may run. (During compilation it may not: the functions
+     * being compiled are not on the VM's stack yet.) */
+    vm->heap.gc_enabled = true;
     if (!call_value(vm, value_obj(&script->obj), 0)) {
         return VM_RUNTIME_ERROR;
     }

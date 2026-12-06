@@ -31,6 +31,33 @@ for program in "$HERE"/programs/*.mini; do
     fi
 done
 
+# Every program again, collecting garbage before every allocation: a
+# missing root would free a live object and change the output.
+for program in "$HERE"/programs/*.mini; do
+    name=$(basename "$program" .mini)
+    want_status=$(sed -n 's/^# expect-status: //p' "$program")
+    want_status=${want_status:-0}
+    MINI_GC_STRESS=1 "$@" "$APP" "$program" > "$OUT" 2>&1
+    status=$?
+    if [ "$status" -eq "$want_status" ] && diff -u "$HERE/programs/$name.expected" "$OUT" > /dev/null; then
+        echo "ok:   $name (gc stress)"
+    else
+        echo "FAIL: $name under MINI_GC_STRESS=1"
+        diff -u "$HERE/programs/$name.expected" "$OUT" | head -20
+        failures=$((failures + 1))
+    fi
+done
+
+# -g reports the collector's work; the garbage program must collect.
+"$@" "$APP" -g "$HERE/programs/garbage.mini" > "$OUT" 2>&1
+if grep -Eq "^gc: [1-9][0-9]* collections, [1-9][0-9]* objects freed" "$OUT"; then
+    echo "ok:   -g reports collections"
+else
+    echo "FAIL: -g output:"
+    cat "$OUT"
+    failures=$((failures + 1))
+fi
+
 # Reading the program from standard input, and the bytecode listing.
 printf 'print 6 * 7;\n' | "$@" "$APP" > "$OUT" 2>&1
 if [ "$(cat "$OUT")" = "42" ]; then

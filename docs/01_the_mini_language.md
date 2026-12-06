@@ -36,7 +36,7 @@ while i < 5 {
 
 Conditions need no parentheses, and the braces are required. Only `nil` and `false` count as false.
 
-There are no closures: a function can use its own parameters and locals, and globals, but not the locals of a function around it. Chapter 10 explains what closures would take.
+There are no closures: a function can use its own parameters and locals, and globals, but not the locals of a function around it. Chapter 11 explains what closures would take.
 
 ## Running it
 
