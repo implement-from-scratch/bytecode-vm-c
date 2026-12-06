@@ -1,7 +1,7 @@
-# Chapter 10: Testing and Next Steps
+# Chapter 11: Testing and Next Steps
 
 ```bash
-make test                 # unit tests: lexer, compiler, VM
+make test                 # unit tests: lexer, compiler, VM, garbage collector
 make test-one T=compiler  # one of them
 make integration-test     # tests/programs/*.mini against expected output
 make sanitize             # all of it under AddressSanitizer and UBSan
@@ -14,7 +14,8 @@ make valgrind             # all of it under valgrind
 | :--- | :--- |
 | `test_lexer.c` | every token type, keywords versus longer identifiers, numbers, strings with escaped quotes, unterminated strings, comments, line counting, bad characters |
 | `test_compiler.c` | the opcodes emitted for precedence, associativity, `and`/`or`, variables, scopes, `if`/`while`, and functions; exact jump targets; every compile error message; recovery that reports errors on two lines; deep nesting rejected |
-| `test_vm.c` | arithmetic, number printing (`inf`, `nan`, 14 digits), comparisons, truthiness, short-circuiting, strings, shadowing, assignment chains, loops, recursion, functions as values, and every runtime error message, including a three-level trace |
+| `test_vm.c` | arithmetic, number printing (`inf`, `nan`, 14 digits), comparisons, truthiness, short-circuiting, strings, shadowing, assignment chains, loops, recursion, functions as values, and every runtime error message, including a three-level trace; then all of it again with a collection before every allocation |
+| `test_gc.c` | garbage is freed and the heap stays under its threshold, reachable objects survive hundreds of collections, a collection with no roots frees everything, and marking follows a function to its name and constants |
 
 The compiler tests compare **opcode sequences** rather than full listings, so they do not break when an unrelated constant index or line number changes. One test checks real jump offsets, and the integration test pins one complete listing.
 
@@ -34,15 +35,13 @@ Each `tests/programs/NAME.mini` runs through the real `mini` binary, and its sta
 # expect-status: 70
 ```
 
-The programs cover FizzBuzz, recursion (`fib`, factorial, Euclid's algorithm), strings, scope, two compile errors in one file, a runtime error with a trace, and a stack overflow with its 256-line trace. The script also runs a program from standard input, checks `-d` and the exact listing from chapter 4, and checks the exit code for a missing file.
+The programs cover FizzBuzz, recursion (`fib`, factorial, Euclid's algorithm), strings, scope, a program that creates 30,000 strings and keeps three, two compile errors in one file, a runtime error with a trace, and a stack overflow with its 256-line trace. Every program then runs a second time with `MINI_GC_STRESS=1`. The script also runs a program from standard input, checks `-d` and the exact listing from chapter 4, checks that `-g` reports collections, and checks the exit code for a missing file.
 
-Valgrind runs all of it, which catches leaks: every object must be on the heap's list and freed by `heap_free`.
+Valgrind runs all of it. That catches two kinds of collector bug: a leak (an object never freed) and, more importantly with stress mode, a use after free (an object freed while the program could still reach it).
 
 ## Next steps
 
 Each of these is a self-contained extension.
-
-**Garbage collection.** Unreachable strings are never freed. A mark-and-sweep collector would mark every object reachable from the stack, the globals, and the constants of reachable functions, then free everything on the heap list that is not marked. The list already exists; the work is finding every root, and running the collector at safe points (when allocating).
 
 **Closures.** To let `inner` use `outer`'s `x`, the compiler would resolve `x` as an **upvalue** of `inner` instead of rejecting it. At run time, a closure object holds pointers to captured variables; while `outer` runs they point into its stack slots, and when `outer` returns, each captured variable is copied into the closure (Lua calls this "closing" the upvalue).
 

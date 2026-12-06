@@ -1,0 +1,21 @@
+# Builds and drops 30,000 strings. Without a garbage collector this
+# would keep every one; with it, memory stays bounded.
+fn pad(n) {
+    let s = "";
+    while n > 0 {
+        s = s + "-";
+        n = n - 1;
+    }
+    return s;
+}
+
+let i = 0;
+let kept = "";
+while i < 3000 {
+    let line = pad(9) + "|";
+    if i % 1000 == 0 {
+        kept = kept + line;
+    }
+    i = i + 1;
+}
+print kept;

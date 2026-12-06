@@ -106,4 +106,4 @@ fn outer() {
 error at 'x': 'x' is a local variable of an enclosing function (Mini has no closures)
 ```
 
-The reason is lifetime. `x` lives in `outer`'s stack slots, which are discarded when `outer` returns, but `inner` might be returned and called later. Supporting this requires moving such variables off the stack when their function returns ("upvalues", in Lua's terms). Chapter 10 sketches how.
+The reason is lifetime. `x` lives in `outer`'s stack slots, which are discarded when `outer` returns, but `inner` might be returned and called later. Supporting this requires moving such variables off the stack when their function returns ("upvalues", in Lua's terms). Chapter 11 sketches how.

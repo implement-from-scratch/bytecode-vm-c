@@ -102,7 +102,7 @@ static void test_runtime_errors(void)
     EXPECT_ERROR("print 1 +;", VM_COMPILE_ERROR, "expected an expression");
 }
 
-int main(void)
+static void run_all(void)
 {
     test_arithmetic_and_printing();
     test_comparison_and_logic();
@@ -111,6 +111,16 @@ int main(void)
     test_control_flow();
     test_functions();
     test_runtime_errors();
-    printf("vm tests passed\n");
+}
+
+int main(void)
+{
+    run_all();
+    /* The same programs again, collecting before every allocation: any
+     * object the roots miss is freed while still in use, and the output
+     * (or the sanitizers and valgrind) shows it. */
+    g_gc_stress = true;
+    run_all();
+    printf("vm tests passed (also with a collection before every allocation)\n");
     return 0;
 }
