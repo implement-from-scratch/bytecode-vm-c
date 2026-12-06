@@ -21,8 +21,9 @@ The compiler tests compare **opcode sequences** rather than full listings, so th
 `tests/run.h` runs source on a fresh VM whose `out` and `err` are memory streams, so a VM test is one line:
 
 ```c
-EXPECT_OUTPUT("fn fib(n) { if n < 2 { return n; } return fib(n - 1) + fib(n - 2); } print fib(20);",
-              "6765\n");
+EXPECT_OUTPUT(
+    "fn fib(n) { if n < 2 { return n; } return fib(n - 1) + fib(n - 2); } print fib(20);",
+    "6765\n");
 ```
 
 ## Integration tests

@@ -36,6 +36,7 @@ static const rule_t RULES[] = {
     [TOK_MINUS] = {unary, binary, PREC_TERM},
     [TOK_PLUS] = {NULL, binary, PREC_TERM},
     [TOK_STAR] = {NULL, binary, PREC_FACTOR},
+    ...
     [TOK_NUMBER] = {number, NULL, PREC_NONE},
     ...
 };
@@ -52,12 +53,16 @@ The same token can have both roles. `-` is negation as a prefix and subtraction 
 ```c
 static void parse_precedence(parser_t *p, precedence_t prec)
 {
+    ...nesting check (below)...
     advance(p);
     parse_fn prefix = get_rule(p->previous.type)->prefix;
     if (prefix == NULL) {
         ERROR(p, "expected an expression");
+        p->nesting--;
         return;
     }
+    /* Only a low-precedence context may assign: in a * b = c, the b is
+     * parsed at factor level and must not take the '='. */
     bool can_assign = prec <= PREC_ASSIGNMENT;
     prefix(p, can_assign);
     while (prec <= get_rule(p->current.type)->prec) {
@@ -75,6 +80,7 @@ The binary operator's right side is parsed one level higher than its own:
 ```c
 static void binary(parser_t *p, bool can_assign)
 {
+    (void)can_assign;
     token_type_t op = p->previous.type;
     parse_precedence(p, (precedence_t)(get_rule(op)->prec + 1));
     switch (op) {
