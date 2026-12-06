@@ -4,13 +4,13 @@ Every string concatenation creates a new object. A Mini program never frees anyt
 
 ```text
 let i = 0;
-while i < 3000 {
+while i < 6000 {
     let line = pad(9) + "|";     # 10 new strings per iteration
     ...
 }
 ```
 
-`tests/programs/garbage.mini` creates 30,000 strings and keeps three. Run with `-g`, the VM reports what the collector did:
+`tests/programs/garbage.mini` creates 60,000 strings and keeps three. Run with `-g`, the VM reports what the collector did:
 
 ```bash
 ./mini -g tests/programs/garbage.mini

@@ -35,7 +35,7 @@ Each `tests/programs/NAME.mini` runs through the real `mini` binary, and its sta
 # expect-status: 70
 ```
 
-The programs cover FizzBuzz, recursion (`fib`, factorial, Euclid's algorithm), strings, scope, a program that creates 30,000 strings and keeps three, two compile errors in one file, a runtime error with a trace, and a stack overflow with its 256-line trace. Every program then runs a second time with `MINI_GC_STRESS=1`. The script also runs a program from standard input, checks `-d` and the exact listing from chapter 4, checks that `-g` reports collections, and checks the exit code for a missing file.
+The programs cover FizzBuzz, recursion (`fib`, factorial, Euclid's algorithm), strings, scope, a program that creates 60,000 strings and keeps three, two compile errors in one file, a runtime error with a trace, and a stack overflow with its 256-line trace. Every program then runs a second time with `MINI_GC_STRESS=1`. The script also runs a program from standard input, checks `-d` and the exact listing from chapter 4, checks that `-g` reports collections, and checks the exit code for a missing file.
 
 Valgrind runs all of it. That catches two kinds of collector bug: a leak (an object never freed) and, more importantly with stress mode, a use after free (an object freed while the program could still reach it).
 
